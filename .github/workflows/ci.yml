@@ -25,6 +25,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  route:
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@1.1.0
+    permissions:
+      contents: read
   tests:
     name: Build and Test
     strategy:
@@ -34,8 +38,9 @@ jobs:
           - os: macos-15
             swift: "6.4"
           - os: macos-26
-            swift: "6.4"
-    runs-on: ${{ matrix.os }}
+            swift: "6.4.2"
+    needs: route
+    runs-on: ${{ (matrix.os == 'macos-26' || matrix.os == 'macos-latest') && matrix.swift == '6.4.2' && fromJSON(needs.route.outputs[matrix.os]) || matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: SwiftyLab/setup-swift@v1.14.2
@@ -78,11 +83,10 @@ jobs:
         run: swift test -v
   lint:
     name: Run SwiftLint
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Install SwiftLint
-        run: brew install swiftlint
       - name: Run SwiftLint
         run: swiftlint --strict
   swift-format:
@@ -100,13 +104,14 @@ jobs:
         run: swift format lint --strict -r .
   docs:
     name: Build Documentation
+    if: github.event_name != 'push'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: maxim-lobanov/setup-xcode@v1.7.0
       - uses: SwiftyLab/setup-swift@v1.14.2
         with:
-          swift-version: "latest"
+          swift-version: "6.4.2"
       - name: Record toolchain version
         id: swift
         run: |
