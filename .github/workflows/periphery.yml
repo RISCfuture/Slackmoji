@@ -11,6 +11,9 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27"
       - name: Record toolchain version
         id: swift
         run: |
